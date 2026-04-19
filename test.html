@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            position: relative;
+            min-height: 500px;
+        }
+
+        .page {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        #loginPage {
+            opacity: 1;
+            transform: translateY(0);
+            z-index: 2;
+        }
+
+        #mainPage {
+            opacity: 0;
+            transform: translateY(20px);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #loginPage.hide {
+            opacity: 0;
+            transform: translateY(-20px);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #mainPage.show {
+            opacity: 1;
+            transform: translateY(0);
+            z-index: 2;
+            pointer-events: auto;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .user-info {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .user-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .user-info p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loginPage" class="page">
+            <h2>用户登录</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" placeholder="请输入用户名" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" required>
+                </div>
+                <button type="submit" class="btn" id="loginBtn">登 录</button>
+                <div id="loginMessage" class="message"></div>
+            </form>
+        </div>
+
+        <div id="mainPage" class="page">
+            <h2>欢迎回来</h2>
+            <div class="user-info">
+                <h3 id="welcomeUser">用户名</h3>
+                <p id="loginTime">登录时间：</p>
+            </div>
+            <button class="action-btn" onclick="callHello()">👋 打个招呼</button>
+            <button class="action-btn" onclick="getUserInfo()">👤 查看信息</button>
+            <button class="action-btn logout-btn" onclick="logout()">🚪 退出登录</button>
+            <div id="mainMessage" class="message"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/axios@1.7.9/dist/axios.min.js"></script>
+    <script src="axios-config.js"></script>
+    <script>
+        // 页面变量
+        let currentUser = null;
+        let loginTimestamp = null;
+
+        const loginPage = document.getElementById('loginPage');
+        const mainPage = document.getElementById('mainPage');
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginMessage = document.getElementById('loginMessage');
+        const mainMessage = document.getElementById('mainMessage');
+        const welcomeUser = document.getElementById('welcomeUser');
+        const loginTime = document.getElementById('loginTime');
+
+        async function callHello() {
+            showMessage(mainMessage, '正在请求...', 'success');
+            try {
+                const res = await service.get('/api/hello', {
+                    params: { name: currentUser }
+                });
+                showMessage(mainMessage, res.data.message, 'success');
+            } catch (error) {
+                showMessage(mainMessage, '请求失败：' + error.message, 'error');
+            }
+        }
+
+        async function getUserInfo() {
+            showMessage(mainMessage, '正在获取用户信息...', 'success');
+            try {
+                const res = await service.get('/api/user/info');
+                if (res.data.success) {
+                    showMessage(mainMessage, `用户：${res.data.data.username}`, 'success');
+                } else {
+                    showMessage(mainMessage, res.data.message || '获取失败', 'error');
+                }
+            } catch (error) {
+                showMessage(mainMessage, '请求失败：' + error.message, 'error');
+            }
+        }
+
+       async function logout() {
+           try {
+               const res = await service.post('/api/logout');
+               if(res.data.code === 200) {
+                    currentUser = null;
+                    loginTimestamp = null;
+                    loginForm.reset();
+                    
+                    // 重置按钮状态
+                    const loginBtn = document.getElementById('loginBtn');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = '登 录';
+                    
+                    showMessage(loginMessage, '', '');
+                    showMessage(mainMessage, '', '');
+                    
+                    mainPage.classList.remove('show');
+                    loginPage.classList.remove('hide');
+               }
+           } catch (error) {
+                showMessage(mainMessage, '登出失败：' + error.message, 'error');
+           }
+        }
+
+        function showMessage(element, message, type) {
+            element.textContent = message;
+            element.className = 'message ' + type;
+            if (!message) {
+                element.style.display = 'none';
+            } else {
+                element.style.display = 'block';
+            }
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            showMessage(loginMessage, '', '');
+            
+            try {
+                const res = await service.post('/api/login', { username, password });
+                const result = res.data;
+                
+                if (result.success) {
+                    currentUser = username;
+                    loginTimestamp = new Date().toLocaleString('zh-CN');
+                    
+                    welcomeUser.textContent = username;
+                    loginTime.textContent = '登录时间：' + loginTimestamp;
+                    
+                    showMessage(loginMessage, result.message, 'success');
+                    
+                    setTimeout(() => {
+                        loginPage.classList.add('hide');
+                        mainPage.classList.add('show');
+                    }, 300);
+                } else {
+                    showMessage(loginMessage, result.message, 'error');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = '登 录';
+                }
+            } catch (error) {
+                showMessage(loginMessage, '登录失败：' + error.message, 'error');
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登 录';
+            }
+        });
+    </script>
+</body>
+</html>

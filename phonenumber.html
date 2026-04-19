@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手机号注册</title>
+    <script src="https://unpkg.com/axios@1.7.9/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .verification-code {
+            display: flex;
+            gap: 10px;
+        }
+        .verification-code input {
+            flex: 1;
+        }
+        .verification-code button {
+            padding: 0 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .verification-code button:hover {
+            background-color: #45a049;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #008CBA;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .submit-btn:hover {
+            background-color: #0073a0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>手机号注册</h1>
+        <form id="phoneForm">
+            <div class="form-group">
+                <label for="phone">手机号</label>
+                <input type="tel" id="phone" name="phone" placeholder="请输入手机号" required>
+            </div>
+            <div class="form-group">
+                <label for="verificationCode">验证码</label>
+                <div class="verification-code">
+                    <input type="text" id="verificationCode" name="verificationCode" placeholder="请输入验证码" required>
+                    <button type="button" id="getCode">获取验证码</button>
+                </div>
+            </div>
+            <button type="submit" class="submit-btn" id="submit">确认</button>
+            <div id="message" class="message"> </div>
+        </form>
+    </div>
+    <script>
+       const submitBtn=document.getElementById('submit')
+       const message=document.getElementById('message')
+        // 获取验证码按钮点击事件
+        document.getElementById('getCode').addEventListener('click', async function() {
+            const phone = document.getElementById('phone').value;
+            if (!phone) {
+                alert('请先输入手机号');
+                return;
+            }
+            
+            // 模拟发送验证码
+            alert('验证码已发送到 ' + phone);
+            
+            // 倒计时功能
+            let countdown = 60;
+            const button = this;
+            button.disabled = true;
+            button.textContent = `${countdown}秒后重新获取`;
+            
+            const timer = setInterval(() => {
+                countdown--;
+                button.textContent = `${countdown}秒后重新获取`;
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    button.disabled = false;
+                    button.textContent = '获取验证码';
+                }
+            }, 1000);
+            
+            // 获取验证码图片
+            try {
+                console.log('开始获取验证码...');
+                const res = await axios.get('http://127.0.0.1:8000/api/captcha', {
+                    responseType: 'blob',
+                    withCredentials: true
+                });
+                console.log('获取验证码成功:', res);
+                console.log('响应头:', res.headers);
+                const captchaKey = res.headers['x-captcha-key'];
+                console.log('验证码key:', captchaKey);
+                const captchaImg = URL.createObjectURL(res.data);
+                console.log('验证码图片URL:', captchaImg);
+                
+                // 检查是否已经有验证码图片元素
+                let captchaImageElement = document.getElementById('captchaImage');
+                if (!captchaImageElement) {
+                    // 创建新的图片元素
+                    captchaImageElement = document.createElement('img');
+                    captchaImageElement.id = 'captchaImage';
+                    captchaImageElement.style.marginTop = '10px';
+                    captchaImageElement.style.cursor = 'pointer';
+                    // 添加点击刷新验证码的功能
+                    captchaImageElement.addEventListener('click', async function() {
+                        try {
+                            console.log('开始刷新验证码...');
+                            const res = await axios.get('http://127.0.0.1:8000/api/captcha', {
+                                responseType: 'blob',
+                                withCredentials: true
+                            });
+                            console.log('刷新验证码成功:', res);
+                            const newCaptchaImg = URL.createObjectURL(res.data);
+                            captchaImageElement.src = newCaptchaImg;
+                        } catch (error) {
+                            console.error('刷新验证码失败:', error);
+                            console.error('错误详情:', error.response);
+                            alert('刷新验证码失败，请重试');
+                        }
+                    });
+                    // 将图片元素添加到验证码输入框下方
+                    document.querySelector('.verification-code').parentElement.appendChild(captchaImageElement);
+                }
+                // 设置图片属性
+                captchaImageElement.src = captchaImg;
+                captchaImageElement.alt = '验证码';
+                captchaImageElement.title = '点击刷新验证码';
+            } catch (error) {
+                console.error('获取验证码失败:', error);
+                console.error('错误详情:', error.response);
+                alert('获取验证码失败，请重试');
+            }
+        });
+        
+        // 表单提交事件
+        document.getElementById('phoneForm').addEventListener('submit',async function(e) {
+            e.preventDefault();
+            submitBtn.textContent='注册中';
+            submitBtn.disabled=true;
+            const phone = document.getElementById('phone').value;
+            const code = document.getElementById('verificationCode').value;
+            
+            if (!phone || !code) {
+                alert('请填写完整信息');
+                return;
+            }
+            const username = localStorage.getItem('username')
+            const password = localStorage.getItem('password')
+        try{
+            console.log('开始注册...');
+            console.log('用户名:', username);
+            console.log('密码:', password);
+            console.log('手机号:', phone);
+            console.log('验证码:', code);
+            const response = await axios.post('http://127.0.0.1:8000/api/signup',{
+                username,
+                password,
+                phone,
+                code
+            }, {
+                withCredentials: true
+            });
+            console.log('注册成功:', response);
+            if(response.data.code===200){
+                alert('注册成功');
+                window.location.href='login.html';
+            }
+        }catch(error){
+            console.error('注册失败:', error);
+            console.error('错误详情:', error.response);
+            if (error.response && error.response.data && error.response.data.message) {
+                showMessage(message, error.response.data.message, 'error');
+            } else {
+                showMessage(message, '注册失败，请重试', 'error');
+            }
+        }
+        });  
+        function showMessage(element, message, type) {
+            element.textContent = message ;
+            element.className = 'message ' + type;
+            if (!message) {
+                element.style.display = 'none';
+            } else {
+                element.style.display = 'block';
+            }
+        }
+
+    </script>
+</body>
+</html>

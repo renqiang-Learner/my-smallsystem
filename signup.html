@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户注册</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .page h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+        
+        .verification-code {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .verification-code input {
+            flex: 2;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .verification-code input:focus {
+            outline: none;
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+        
+        .verification-code button {
+            flex: 1;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .verification-code button:hover {
+            background-color: #45a049;
+        }
+        
+        .verification-code button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            background-color: #45a049;
+        }
+        
+        .btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page">
+            <h2>用户注册</h2>
+            <form id="signupForm">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" placeholder="请输入用户名" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">QQ邮箱</label>
+                    <input type="email" id="email" name="email" placeholder="请输入QQ邮箱" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">确认密码</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" placeholder="请确认密码" required>
+                </div>
+                <div class="form-group">
+                    <label for="verificationCode">验证码</label>
+                    <div class="verification-code">
+                        <input type="text" id="verificationCode" name="verificationCode" placeholder="请输入验证码" required>
+                        <button type="button" id="getCodeBtn" class="btn">获取验证码</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn" id="signupBtn">注册</button>
+                <div id="signupMessage" class="message"></div>
+            </form>
+        </div>
+    </div>
+    <script src="https://unpkg.com/axios@1.7.9/dist/axios.min.js"></script>
+    <script>
+        const signupForm = document.getElementById('signupForm');
+        const signupBtn = document.getElementById('signupBtn');
+        const getCodeBtn = document.getElementById('getCodeBtn');
+        const signupMessage = document.getElementById('signupMessage');
+        
+        // 获取验证码按钮点击事件
+        getCodeBtn.addEventListener('click', async function() {
+            const email = document.getElementById('email').value;
+            
+            // 验证邮箱格式
+            if (!validateEmail(email)) {
+                showMessage(signupMessage, '请输入正确的QQ邮箱格式', 'error');
+                return;
+            }
+            
+            // 验证是否为QQ邮箱
+            if (!isQQEmail(email)) {
+                showMessage(signupMessage, '请输入QQ邮箱', 'error');
+                return;
+            }
+            
+            // 倒计时功能
+            let countdown = 60;
+            const button = this;
+            button.disabled = true;
+            button.textContent = `${countdown}秒后重新获取`;
+            
+            const timer = setInterval(() => {
+                countdown--;
+                button.textContent = `${countdown}秒后重新获取`;
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    button.disabled = false;
+                    button.textContent = '获取验证码';
+                }
+            }, 1000);
+            
+            // 模拟发送验证码
+            alert('验证码已发送到 ' + email);
+            
+            // 这里可以添加实际的发送验证码逻辑
+            try {
+                console.log('开始获取验证码...');
+                const res = await axios.get('http://127.0.0.1:8000/api/captcha?email=' + email, {
+                    withCredentials: true
+                });
+                console.log('获取验证码成功:', res);
+                console.log('响应数据:', res.data);
+                alert('验证码已发送，请查看邮箱（如果邮件发送成功的话）');
+            } catch (error) {
+                console.error('获取验证码失败:', error);
+                console.error('错误详情:', error.response);
+                showMessage(signupMessage, '获取验证码失败，请重试', 'error');
+            }
+        });
+        
+        // 表单提交事件
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const verificationCode = document.getElementById('verificationCode').value;
+            
+            // 验证用户名
+            if (!username) {
+                showMessage(signupMessage, '用户名不能为空', 'error');
+                return;
+            }
+            
+            // 验证邮箱格式
+            if (!validateEmail(email)) {
+                showMessage(signupMessage, '请输入正确的QQ邮箱格式', 'error');
+                return;
+            }
+            
+            // 验证是否为QQ邮箱
+            if (!isQQEmail(email)) {
+                showMessage(signupMessage, '请输入QQ邮箱', 'error');
+                return;
+            }
+            
+            // 验证密码
+            if (!password) {
+                showMessage(signupMessage, '密码不能为空', 'error');
+                return;
+            }
+            
+            // 验证两次密码是否一致
+            if (password !== confirmPassword) {
+                showMessage(signupMessage, '两次密码不一致', 'error');
+                return;
+            }
+            
+            // 验证验证码
+            if (!verificationCode) {
+                showMessage(signupMessage, '验证码不能为空', 'error');
+                return;
+            }
+            
+            signupBtn.textContent = '注册中...';
+            signupBtn.disabled = true;
+            
+            try {
+                console.log('开始注册...');
+                console.log('用户名:', username);
+                console.log('邮箱:', email);
+                console.log('密码:', password);
+                console.log('验证码:', verificationCode);
+                const res = await axios.post('http://127.0.0.1:8000/api/signup', {
+                    username,
+                    email,
+                    password,
+                    confirmPassword,
+                    code: verificationCode,
+                },{withCredentials: true});
+                
+                console.log('注册响应:', res.data);
+                
+                // 检查注册是否成功
+                if (res.data.success) {
+                    alert('注册成功！');
+                    window.location.href = 'login.html';
+                } else {
+                    showMessage(signupMessage, res.data.message || '注册失败', 'error');
+                    signupBtn.textContent = '注册';
+                    signupBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('注册失败:', error);
+                showMessage(signupMessage, '注册失败，请重试', 'error');
+                signupBtn.textContent = '注册';
+                signupBtn.disabled = false;
+            }
+        });
+        
+        // 验证邮箱格式
+        function validateEmail(email) {
+            const re = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+            return re.test(email);
+        }
+        
+        // 验证是否为QQ邮箱
+        function isQQEmail(email) {
+            const re = /^[1-9]\d{4,10}@qq\.com$/;
+            return re.test(email);
+        }
+        
+        // 显示消息
+        function showMessage(element, message, type) {
+            element.textContent = message;
+            element.className = 'message ' + type;
+            if (!message) {
+                element.style.display = 'none';
+            } else {
+                element.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户主页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+        }
+
+        .page {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .user-info {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+
+        .user-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .user-info p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page">
+            <h2>欢迎回来</h2>
+            
+            <div class="user-info">
+                <h3 id="welcomeUser">用户名</h3>
+                <p id="loginTime">登录时间：-</p>
+            </div>
+
+            <div class="btn-group">
+                <button class="action-btn" onclick="callHello()">👋 打个招呼</button>
+                <button class="action-btn" onclick="getUserInfo()">👤 查看信息</button>
+                <button class="action-btn logout-btn" onclick="logout()">🚪 退出登录</button>
+            </div>
+
+            <div id="mainMessage" class="message"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/axios@1.7.9/dist/axios.min.js"></script>
+    <script src="axios-config.js"></script>
+    <script>
+        const mainMessage = document.getElementById('mainMessage');
+        const welcomeUser = document.getElementById('welcomeUser');
+        const loginTime = document.getElementById('loginTime');
+
+        // 页面加载时获取用户信息
+        window.addEventListener('load', async () => {
+            try {
+                const res = await service.get('/api/user/info');
+                if (res.data.success) {
+                    welcomeUser.textContent = res.data.data.username;
+                    loginTime.textContent = '登录时间：' + new Date().toLocaleString('zh-CN');
+                }
+            } catch (error) {
+                // 获取失败，可能是未登录，跳转回登录页
+                window.location.href = '/login.html';
+            }
+        });
+
+        function callHello() {
+            showMessage(mainMessage, '正在请求...', 'success');
+            
+            const eventSource = new EventSource(`http://127.0.0.1:8000/api/hello?name=${encodeURIComponent(welcomeUser.textContent)}`,{withCredentials:true});//这是一个新的发送请求到方式，他返回的不是平常通过fetch发送请求放回的response对象，而是一个eventSource对象（理解为一个与后端保持通话的电话）
+            let currentMessage = '';
+            
+            eventSource.onmessage = function(event) {
+                const char = event.data;
+                currentMessage += char;
+                showMessage(mainMessage, currentMessage, 'success');
+            };//onmessage是eventSource提供的一个“钩子”，每次后端发送数据都会调用这个函数
+            
+            eventSource.onerror = function(error) {
+                eventSource.close();
+                // 连接关闭，不显示错误（正常结束）
+            };
+        }
+
+        async function getUserInfo() {
+            showMessage(mainMessage, '正在获取用户信息...', 'success');
+            try {
+                const res = await service.get('/api/user/info');
+                if (res.data.success) {
+                    showMessage(mainMessage, `用户：${res.data.data.username}`, 'success');
+                } else {
+                    showMessage(mainMessage, res.data.message || '获取失败', 'error');
+                }
+            } catch (error) {
+                showMessage(mainMessage, '请求失败：' + error.message, 'error');
+            }
+        }
+
+        async function logout() {
+            try {
+                await service.post('/api/logout');
+                // 清除 Cookie
+                document.cookie.split(";").forEach(c => {
+                    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
+                });
+                window.location.href = '/login.html';
+            } catch (error) {
+                showMessage(mainMessage, '登出失败：' + error.message, 'error');
+            }
+        }
+
+        function showMessage(element, message, type) {
+            element.style.display = 'block';
+            element.textContent = message;
+            element.className = 'message ' + type;
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 30000);
+        }
+    </script>
+</body>
+</html>
